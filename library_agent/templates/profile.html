@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4">
+    <h1 class="page-title"><i class="bi bi-person-circle me-2"></i>Student Profile</h1>
+    <p class="text-muted">Personalize your library experience</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- Profile Form -->
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header">
+          <i class="bi bi-pencil-square text-accent me-2"></i><strong>Edit Profile</strong>
+        </div>
+        <div class="card-body">
+          <div id="profileAlert" class="alert alert-success d-none">
+            <i class="bi bi-check-circle me-2"></i>Profile saved successfully!
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              <input type="text" id="pName" class="form-control" value="{{ profile.name }}" placeholder="Your full name">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Roll Number</label>
+              <input type="text" id="pRoll" class="form-control" value="{{ profile.roll_number }}" placeholder="e.g. 21CS045">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Course</label>
+              <select id="pCourse" class="form-select">
+                <option value="">Select course...</option>
+                {% for c in ["B.Tech CSE", "B.Tech ECE", "B.Tech ME", "B.Tech CE", "BCA", "MCA", "B.Sc CS", "B.Sc IT", "M.Tech CSE", "M.Tech AI", "M.Sc Data Science", "PhD CS", "Diploma"] %}
+                <option value="{{ c }}" {% if profile.course == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Current Semester</label>
+              <select id="pSemester" class="form-select">
+                <option value="0">Select semester...</option>
+                {% for s in range(1, 9) %}
+                <option value="{{ s }}" {% if profile.semester == s %}selected{% endif %}>Semester {{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Branch / Specialization</label>
+              <input type="text" id="pBranch" class="form-control" value="{{ profile.branch }}" placeholder="e.g. Artificial Intelligence">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Interests (comma-separated)</label>
+              <input type="text" id="pInterests" class="form-control"
+                value="{{ profile.interests | join(', ') }}"
+                placeholder="e.g. Machine Learning, Web Dev, Algorithms">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Study Goals</label>
+              <textarea id="pGoals" class="form-control" rows="3"
+                placeholder="e.g. Score above 80% in semester exams, clear GATE CSE, get placed in top MNC...">{{ profile.study_goals }}</textarea>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button class="btn btn-accent px-4" onclick="saveProfile()">
+              <i class="bi bi-floppy me-2"></i>Save Profile
+            </button>
+            <a href="/chat" class="btn btn-outline-primary ms-2">
+              <i class="bi bi-chat-dots me-2"></i>Chat with AI
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Summary + Activity -->
+    <div class="col-lg-5">
+      <!-- Profile Card -->
+      <div class="card mb-4">
+        <div class="card-body text-center py-4">
+          <div class="profile-avatar mx-auto mb-3">
+            <i class="bi bi-person-circle"></i>
+          </div>
+          <h5 id="display-name">{{ profile.name or 'Student' }}</h5>
+          <p class="text-muted small mb-2">
+            {{ profile.course or 'Course not set' }}
+            {% if profile.semester %} &bull; Semester {{ profile.semester }}{% endif %}
+          </p>
+          {% if profile.interests %}
+          <div class="d-flex flex-wrap gap-1 justify-content-center mt-2">
+            {% for interest in profile.interests[:5] %}
+            <span class="badge bg-accent-subtle text-accent">{{ interest }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="card mb-4">
+        <div class="card-header"><strong>Activity Summary</strong></div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span><i class="bi bi-clock-history text-accent me-2"></i>Books Viewed</span>
+            <span class="fw-bold">{{ history | length }}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-bookmark text-accent me-2"></i>Reservations</span>
+            <span class="fw-bold">{{ reservations | length }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent History -->
+      {% if history %}
+      <div class="card">
+        <div class="card-header"><strong>Recently Viewed</strong></div>
+        <div class="card-body p-2">
+          {% for h in history[:5] %}
+          <a href="/books/{{ h.id }}" class="reservation-item text-decoration-none">
+            <div class="flex-grow-1">
+              <div class="fw-semibold small">{{ h.title }}</div>
+              <div class="text-muted small">{{ h.viewed_at }}</div>
+            </div>
+            <i class="bi bi-arrow-right text-muted"></i>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function saveProfile() {
+  const data = {
+    name: document.getElementById('pName').value.trim(),
+    roll_number: document.getElementById('pRoll').value.trim(),
+    course: document.getElementById('pCourse').value,
+    semester: parseInt(document.getElementById('pSemester').value) || 0,
+    branch: document.getElementById('pBranch').value.trim(),
+    interests: document.getElementById('pInterests').value,
+    study_goals: document.getElementById('pGoals').value.trim(),
+  };
+  fetch('/api/profile', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  }).then(r => r.json()).then(d => {
+    const alert = document.getElementById('profileAlert');
+    alert.classList.remove('d-none');
+    setTimeout(() => alert.classList.add('d-none'), 3000);
+    document.getElementById('display-name').textContent = data.name || 'Student';
+    document.getElementById('nav-profile-name').textContent = data.name || 'Profile';
+  });
+}
+</script>
+{% endblock %}

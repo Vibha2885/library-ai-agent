@@ -1,0 +1,92 @@
+{
+  "name": "Library AI Agent",
+  "description": "An AI-powered academic library assistant for Indian engineering students, built with Python Flask and IBM Watsonx.ai (Granite models). Helps students discover books, build study plans, and manage library resources.",
+  "keywords": [
+    "python",
+    "flask",
+    "ibm-watsonx",
+    "granite",
+    "ai",
+    "library",
+    "education",
+    "aicte"
+  ],
+  "website": "https://github.com/your-org/library-ai-agent",
+  "repository": "https://github.com/your-org/library-ai-agent",
+  "logo": "https://your-domain.com/static/images/logo.png",
+  "stack": "python",
+  "buildpacks": [
+    {
+      "url": "heroku/python"
+    }
+  ],
+  "scripts": {
+    "postdeploy": "echo 'Library AI Agent deployed successfully'"
+  },
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "env": {
+    "IBM_API_KEY": {
+      "description": "Your IBM Cloud API key with access to Watsonx.ai. Get it from IBM Cloud → Manage → Access (IAM) → API Keys.",
+      "required": true
+    },
+    "IBM_PROJECT_ID": {
+      "description": "Your IBM Watsonx.ai Project ID. Found in your Watsonx project settings.",
+      "required": true
+    },
+    "IBM_URL": {
+      "description": "IBM Watsonx.ai regional endpoint URL. E.g. https://us-south.ml.cloud.ibm.com or https://au-syd.ml.cloud.ibm.com",
+      "value": "https://us-south.ml.cloud.ibm.com",
+      "required": true
+    },
+    "MODEL_ID": {
+      "description": "IBM Granite model ID to use for AI responses.",
+      "value": "ibm/granite-3-3-8b-instruct",
+      "required": false
+    },
+    "IBM_CPD_VERSION": {
+      "description": "Cloud Pak for Data version. Only required for on-premise CP4D deployments. Leave blank for IBM Cloud SaaS.",
+      "value": "",
+      "required": false
+    },
+    "FLASK_SECRET_KEY": {
+      "description": "A long random secret key for Flask session signing. Generate with: python -c \"import secrets; print(secrets.token_hex(32))\"",
+      "generator": "secret",
+      "required": true
+    },
+    "FLASK_ENV": {
+      "description": "Flask environment mode.",
+      "value": "production",
+      "required": false
+    },
+    "FLASK_DEBUG": {
+      "description": "Enable Flask debug mode. Set to False in production.",
+      "value": "False",
+      "required": false
+    },
+    "MAX_TOKENS": {
+      "description": "Maximum number of tokens in each AI response.",
+      "value": "1024",
+      "required": false
+    },
+    "TEMPERATURE": {
+      "description": "AI response randomness (0.0 = deterministic, 1.0 = creative).",
+      "value": "0.7",
+      "required": false
+    },
+    "TOP_P": {
+      "description": "Nucleus sampling probability for AI responses.",
+      "value": "0.9",
+      "required": false
+    }
+  },
+  "addons": [],
+  "procfile": "web: gunicorn --bind 0.0.0.0:$PORT --workers 2 \"app:create_app()\"",
+  "runtime": {
+    "python": "python-3.11.x"
+  }
+}

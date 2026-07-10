@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/books">Catalogue</a></li>
+      <li class="breadcrumb-item active">{{ book.title[:40] }}{% if book.title | length > 40 %}...{% endif %}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <!-- Left: Book Info -->
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="badge bg-accent-subtle text-accent">{{ book.category }}</span>
+            <span class="badge bg-secondary-subtle text-secondary">{{ book.difficulty }}</span>
+            {% if book.available_copies > 0 %}
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle me-1"></i>{{ book.available_copies }} Available</span>
+            {% else %}
+            <span class="badge bg-danger-subtle text-danger"><i class="bi bi-x-circle me-1"></i>Unavailable</span>
+            {% endif %}
+          </div>
+
+          <h1 class="h3 fw-bold mb-2">{{ book.title }}</h1>
+          <p class="text-muted mb-1">
+            <i class="bi bi-person me-1"></i>
+            {{ book.authors | join(', ') }}
+          </p>
+          <p class="text-muted small">
+            <i class="bi bi-building me-1"></i>{{ book.publisher }}, {{ book.edition }} Edition ({{ book.year }})
+            &bull; ISBN: {{ book.isbn }}
+          </p>
+
+          <hr>
+          <h6>Description</h6>
+          <p>{{ book.description }}</p>
+
+          <div class="row g-3 mt-2">
+            <div class="col-sm-6">
+              <div class="info-box">
+                <span class="info-label"><i class="bi bi-journal-code me-1"></i>Subjects</span>
+                <div class="mt-1">{% for s in book.subjects %}<span class="badge bg-accent-subtle text-accent me-1">{{ s }}</span>{% endfor %}</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-box">
+                <span class="info-label"><i class="bi bi-mortarboard me-1"></i>Courses</span>
+                <div class="mt-1">{% for c in book.courses[:4] %}<span class="badge bg-purple-subtle text-purple me-1">{{ c }}</span>{% endfor %}</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-box">
+                <span class="info-label"><i class="bi bi-calendar3 me-1"></i>Semesters</span>
+                <div class="mt-1">{% for s in book.semesters %}<span class="badge bg-secondary-subtle text-secondary me-1">Sem {{ s }}</span>{% endfor %}</div>
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <div class="info-box">
+                <span class="info-label"><i class="bi bi-geo-alt me-1"></i>Location</span>
+                <p class="mb-0 mt-1">{{ book.location }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tags -->
+          <div class="mt-3">
+            {% for tag in book.tags %}
+            <span class="book-tag">{{ tag }}</span>
+            {% endfor %}
+          </div>
+
+          <!-- AI Summary -->
+          <div class="ai-summary-section mt-4">
+            <button class="btn btn-outline-accent w-100" id="summaryBtn" onclick="loadSummary('{{ book.id }}')">
+              <i class="bi bi-stars me-2"></i>Generate AI Summary
+            </button>
+            <div id="summaryContent" class="mt-3" style="display:none">
+              <div class="ai-summary-box">
+                <div class="ai-summary-header">
+                  <i class="bi bi-stars text-accent me-2"></i>
+                  <strong>AI-Generated Summary</strong>
+                  <span class="badge bg-accent-subtle text-accent ms-2">by Granite</span>
+                </div>
+                <div id="summaryText" class="mt-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Actions + Details -->
+    <div class="col-lg-4">
+      <!-- Reservation Card -->
+      <div class="card mb-4">
+        <div class="card-body p-4 text-center">
+          <div class="book-icon-large mb-3">
+            <i class="bi bi-book-half"></i>
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small text-muted">Availability</span>
+              <span class="small fw-semibold">{{ book.available_copies }}/{{ book.total_copies }} copies</span>
+            </div>
+            <div class="progress" style="height:8px">
+              <div class="progress-bar {% if book.available_copies > 0 %}bg-success{% else %}bg-danger{% endif %}"
+                style="width: {{ (book.available_copies / book.total_copies * 100) if book.total_copies else 0 }}%"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <span class="text-warning"><i class="bi bi-star-fill"></i></span>
+            <strong>{{ book.rating }}</strong> / 5.0
+          </div>
+          {% if book.available_copies > 0 %}
+          <button class="btn btn-accent w-100 mb-2" id="reserveBtn" onclick="reserveBook('{{ book.id }}')">
+            <i class="bi bi-bookmark-plus me-2"></i>Reserve This Book
+          </button>
+          {% else %}
+          <button class="btn btn-outline-warning w-100 mb-2" id="reserveBtn" onclick="reserveBook('{{ book.id }}')">
+            <i class="bi bi-hourglass me-2"></i>Join Waitlist
+          </button>
+          {% endif %}
+          <a href="/chat?q=Tell me about the book '{{ book.title | urlencode }}' and suggest related books"
+            class="btn btn-outline-primary w-100">
+            <i class="bi bi-chat-dots me-2"></i>Ask AI About This
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Info -->
+      <div class="card">
+        <div class="card-header"><strong>Quick Info</strong></div>
+        <div class="card-body">
+          <table class="table table-sm table-borderless mb-0">
+            <tr><td class="text-muted">Publisher</td><td class="fw-semibold">{{ book.publisher }}</td></tr>
+            <tr><td class="text-muted">Edition</td><td class="fw-semibold">{{ book.edition }}</td></tr>
+            <tr><td class="text-muted">Year</td><td class="fw-semibold">{{ book.year }}</td></tr>
+            <tr><td class="text-muted">Level</td><td class="fw-semibold">{{ book.difficulty }}</td></tr>
+            <tr><td class="text-muted">Location</td><td class="fw-semibold small">{{ book.location }}</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Books -->
+  {% if related %}
+  <div class="mt-5">
+    <h4 class="mb-4"><i class="bi bi-collection me-2"></i>Related Books</h4>
+    <div class="row g-4">
+      {% for rb in related %}
+      <div class="col-md-6 col-lg-3">
+        <div class="book-card h-100">
+          <div class="book-card-header">
+            <span class="book-category-badge">{{ rb.category }}</span>
+            <span class="availability-badge {% if rb.available_copies > 0 %}available{% else %}unavailable{% endif %}">
+              {% if rb.available_copies > 0 %}{{ rb.available_copies }} Avail.{% else %}Unavailable{% endif %}
+            </span>
+          </div>
+          <div class="book-card-body">
+            <h6 class="book-title">{{ rb.title }}</h6>
+            <p class="text-muted small">{{ rb.authors[0] }}</p>
+          </div>
+          <div class="book-card-footer">
+            <a href="/books/{{ rb.id }}" class="btn btn-sm btn-outline-primary w-100">View Details</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function loadSummary(bookId) {
+  const btn = document.getElementById('summaryBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating with Granite AI...';
+  fetch(`/api/books/${bookId}/summary`, {method:'POST'})
+    .then(r => r.json()).then(data => {
+      if (data.summary) {
+        document.getElementById('summaryText').innerHTML = marked.parse(data.summary);
+        document.getElementById('summaryContent').style.display = 'block';
+        btn.style.display = 'none';
+      } else {
+        btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>' + (data.error || 'Error generating summary');
+        btn.disabled = false;
+      }
+    });
+}
+
+function reserveBook(bookId) {
+  const btn = document.getElementById('reserveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+  fetch(`/api/books/${bookId}/reserve`, {method:'POST'})
+    .then(r => r.json()).then(data => {
+      showToast(data.message, data.success ? 'success' : 'warning');
+      if (data.success) {
+        btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Reserved!';
+        btn.className = 'btn btn-success w-100 mb-2';
+      } else {
+        btn.innerHTML = '<i class="bi bi-clock me-2"></i>On Waitlist';
+        btn.className = 'btn btn-warning w-100 mb-2';
+      }
+    });
+}
+</script>
+{% endblock %}

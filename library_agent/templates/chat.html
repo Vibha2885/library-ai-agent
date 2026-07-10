@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}AI Chat{% endblock %}
+
+{% block extra_head %}
+<style>
+  .main-content { height: calc(100vh - 66px); display: flex; flex-direction: column; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <div class="chat-sidebar" id="chatSidebar">
+    <div class="sidebar-header">
+      <div class="agent-avatar"><i class="bi bi-book-half"></i></div>
+      <div>
+        <div class="agent-name">{{ agent_name }}</div>
+        <div class="agent-status"><span class="status-dot"></span>Online</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Quick Actions</div>
+      <button class="sidebar-btn" onclick="sendQuickMessage('Suggest books for my current semester')">
+        <i class="bi bi-mortarboard"></i> Semester Books
+      </button>
+      <button class="sidebar-btn" onclick="sendQuickMessage('What books are currently available in the library?')">
+        <i class="bi bi-check-circle"></i> Available Now
+      </button>
+      <button class="sidebar-btn" onclick="openRoadmapModal()">
+        <i class="bi bi-map"></i> Study Roadmap
+      </button>
+      <button class="sidebar-btn" onclick="sendQuickMessage('Help me prepare for campus placements — recommend books for DSA, aptitude and communication skills')">
+        <i class="bi bi-briefcase"></i> Placement Prep
+      </button>
+      <button class="sidebar-btn" onclick="sendQuickMessage('Suggest the best books for GATE CSE preparation')">
+        <i class="bi bi-trophy"></i> GATE Prep
+      </button>
+    </div>
+
+    <div class="sidebar-section mt-auto">
+      <div class="sidebar-label">Profile</div>
+      {% if profile.name %}
+      <div class="sidebar-profile-card">
+        <div class="fw-semibold">{{ profile.name }}</div>
+        <div class="text-muted small">{{ profile.course or 'Course not set' }} &bull; Sem {{ profile.semester or '?' }}</div>
+      </div>
+      {% else %}
+      <a href="/profile" class="sidebar-btn text-decoration-none">
+        <i class="bi bi-person-plus"></i> Set Up Profile
+      </a>
+      {% endif %}
+      <button class="sidebar-btn text-danger mt-2" onclick="clearChat()">
+        <i class="bi bi-trash"></i> Clear Chat
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Chat Area ──────────────────────────────────────────────── -->
+  <div class="chat-main">
+    <!-- Header bar -->
+    <div class="chat-header">
+      <button class="btn btn-sm btn-ghost d-lg-none" onclick="toggleSidebar()">
+        <i class="bi bi-layout-sidebar"></i>
+      </button>
+      <div class="d-flex align-items-center gap-2">
+        <div class="agent-avatar-sm"><i class="bi bi-book-half"></i></div>
+        <div>
+          <span class="fw-semibold">{{ agent_name }}</span>
+          <span class="badge bg-success-subtle text-success ms-2 small">Granite AI</span>
+        </div>
+      </div>
+      <div class="ms-auto d-flex gap-2">
+        <button class="btn btn-sm btn-ghost" onclick="openRoadmapModal()" title="Generate study roadmap">
+          <i class="bi bi-map"></i>
+        </button>
+        <a href="/search" class="btn btn-sm btn-ghost" title="Search books">
+          <i class="bi bi-search"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Messages container -->
+    <div class="chat-messages" id="chatMessages">
+      <!-- Welcome message -->
+      <div class="message-row assistant">
+        <div class="message-avatar"><i class="bi bi-book-half"></i></div>
+        <div class="message-bubble">
+          <div class="message-content">
+            👋 Hello{% if profile.name %}, <strong>{{ profile.name }}</strong>{% endif %}! I'm <strong>{{ agent_name }}</strong>, your AI Library Assistant.<br><br>
+            I can help you:
+            <ul class="mt-2 mb-1">
+              <li>📚 Find books by subject, course, or semester</li>
+              <li>📝 Generate book summaries</li>
+              <li>🗺️ Create personalized study roadmaps</li>
+              <li>💼 Prepare for placements &amp; GATE</li>
+              <li>ℹ️ Answer library policy questions</li>
+            </ul>
+            What would you like help with today?
+          </div>
+          <div class="message-time">Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div class="typing-indicator" id="typingIndicator" style="display:none;">
+      <div class="message-avatar"><i class="bi bi-book-half"></i></div>
+      <div class="typing-bubble"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- Input area -->
+    <div class="chat-input-area">
+      <div class="chat-input-wrapper">
+        <textarea
+          id="userInput"
+          class="chat-textarea"
+          placeholder="Ask about books, study plans, or library services..."
+          rows="1"
+        ></textarea>
+        <div class="input-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openRoadmapModal()" title="Generate roadmap">
+            <i class="bi bi-map"></i>
+          </button>
+          <button id="sendBtn" class="btn btn-send" onclick="sendMessage()">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+      </div>
+      <div class="input-hint">
+        Press <kbd>Enter</kbd> to send &bull; <kbd>Shift+Enter</kbd> for new line
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Roadmap Modal ──────────────────────────────────────────────── -->
+<div class="modal fade" id="roadmapModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-map me-2"></i>Generate Study Roadmap</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="roadmapForm">
+          <div class="mb-3">
+            <label class="form-label">Subject / Topic <span class="text-danger">*</span></label>
+            <input type="text" id="roadmapSubject" class="form-control" placeholder="e.g. Machine Learning, Data Structures, DBMS">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Study Goal (optional)</label>
+            <input type="text" id="roadmapGoal" class="form-control" placeholder="e.g. Pass semester exam, GATE preparation, Job interview">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Duration</label>
+            <select id="roadmapWeeks" class="form-select">
+              <option value="4">4 weeks</option>
+              <option value="8" selected>8 weeks</option>
+              <option value="12">12 weeks</option>
+              <option value="16">16 weeks (one semester)</option>
+            </select>
+          </div>
+        </div>
+        <div id="roadmapResult" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0">Your Study Roadmap</h6>
+            <button class="btn btn-sm btn-outline-secondary" onclick="resetRoadmap()">
+              <i class="bi bi-arrow-left me-1"></i>Back
+            </button>
+          </div>
+          <div id="roadmapContent" class="roadmap-content"></div>
+        </div>
+      </div>
+      <div class="modal-footer" id="roadmapFooter">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-accent" onclick="generateRoadmap()">
+          <i class="bi bi-stars me-1"></i>Generate with AI
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+<script>
+  // Pre-fill query from URL param
+  const urlParams = new URLSearchParams(window.location.search);
+  const q = urlParams.get('q');
+  if (q) {
+    setTimeout(() => {
+      document.getElementById('userInput').value = q;
+      sendMessage();
+    }, 500);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- ── Hero ─────────────────────────────────────────────────────── -->
+<section class="hero-section">
+  <div class="container-fluid px-4 py-5">
+    <div class="row align-items-center g-5 py-3">
+      <div class="col-lg-6" data-aos="fade-right">
+        <div class="hero-badge mb-3">
+          <i class="bi bi-stars me-1"></i> Powered by IBM Watsonx.ai &amp; Granite
+        </div>
+        <h1 class="hero-title">Your AI-Powered<br><span class="text-accent">Library Assistant</span></h1>
+        <p class="hero-subtitle">
+          Discover the right books, get personalized study plans, and unlock the full
+          power of your college library — all through natural conversation with
+          <strong>{{ agent_name }}</strong>.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="/chat" class="btn btn-accent btn-lg rounded-pill px-4">
+            <i class="bi bi-chat-dots me-2"></i>Chat with {{ agent_name }}
+          </a>
+          <a href="/search" class="btn btn-outline-primary btn-lg rounded-pill px-4">
+            <i class="bi bi-search me-2"></i>Search Books
+          </a>
+        </div>
+        <!-- Quick stats -->
+        <div class="hero-stats mt-5">
+          <div class="stat-item"><span class="stat-num" id="stat-titles">20</span><span class="stat-label">Book Titles</span></div>
+          <div class="stat-item"><span class="stat-num" id="stat-copies">100+</span><span class="stat-label">Total Copies</span></div>
+          <div class="stat-item"><span class="stat-num">AI</span><span class="stat-label">Powered Search</span></div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 d-none d-lg-block" data-aos="fade-left">
+        <div class="hero-illustration">
+          <div class="floating-card card-1">
+            <i class="bi bi-book text-accent"></i>
+            <span>Introduction to Algorithms</span>
+          </div>
+          <div class="floating-card card-2">
+            <i class="bi bi-cpu text-purple"></i>
+            <span>Deep Learning</span>
+          </div>
+          <div class="floating-card card-3">
+            <i class="bi bi-check-circle text-success"></i>
+            <span>Available Now</span>
+          </div>
+          <div class="hero-circle">
+            <i class="bi bi-book-half"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ──────────────────────────────────────────────────── -->
+<section class="features-section py-5">
+  <div class="container-fluid px-4">
+    <div class="section-header text-center mb-5">
+      <h2 class="section-title">Everything You Need to Learn Better</h2>
+      <p class="section-subtitle text-muted">Intelligent features designed for Indian engineering students</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+        <div class="feature-card h-100" onclick="window.location='/chat'">
+          <div class="feature-icon bg-accent-soft"><i class="bi bi-chat-dots"></i></div>
+          <h5>AI Chat Assistant</h5>
+          <p class="text-muted">Ask anything in plain English. Get book recommendations, summaries, and study advice instantly.</p>
+          <span class="feature-link">Start chatting <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-3" data-aos="fade-up" data-aos-delay="80">
+        <div class="feature-card h-100" onclick="window.location='/search'">
+          <div class="feature-icon bg-purple-soft"><i class="bi bi-search"></i></div>
+          <h5>Smart Book Search</h5>
+          <p class="text-muted">Filter by subject, course, semester, and difficulty. Find exactly what you need.</p>
+          <span class="feature-link">Search now <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-3" data-aos="fade-up" data-aos-delay="160">
+        <div class="feature-card h-100" onclick="window.location='/profile'">
+          <div class="feature-icon bg-green-soft"><i class="bi bi-person-check"></i></div>
+          <h5>Personalized Profile</h5>
+          <p class="text-muted">Set your course, semester, and interests for hyper-personalized recommendations.</p>
+          <span class="feature-link">Set up profile <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-3" data-aos="fade-up" data-aos-delay="240">
+        <div class="feature-card h-100" onclick="window.location='/dashboard'">
+          <div class="feature-icon bg-orange-soft"><i class="bi bi-grid"></i></div>
+          <h5>Library Dashboard</h5>
+          <p class="text-muted">View availability stats, your reservations, reading history, and study progress.</p>
+          <span class="feature-link">View dashboard <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Quick Prompts ──────────────────────────────────────────────── -->
+<section class="quick-prompts-section py-5">
+  <div class="container-fluid px-4">
+    <div class="section-header text-center mb-4">
+      <h2 class="section-title">Try Asking {{ agent_name }}</h2>
+      <p class="text-muted">Click any prompt to jump straight into the conversation</p>
+    </div>
+    <div class="row g-3 justify-content-center">
+      {% set prompts = [
+        ("bi-mortarboard", "Suggest books for 3rd semester CSE Data Structures", "primary"),
+        ("bi-map", "Create a 8-week study roadmap for Machine Learning", "purple"),
+        ("bi-bookmark", "Summarize 'Clean Code' by Robert Martin", "success"),
+        ("bi-briefcase", "Best books for TCS placement preparation", "warning"),
+        ("bi-clock-history", "What books are available right now in the library?", "info"),
+        ("bi-trophy", "How to prepare for GATE CSE exam?", "danger"),
+      ] %}
+      {% for icon, text, color in prompts %}
+      <div class="col-md-6 col-lg-4">
+        <a href="/chat?q={{ text | urlencode }}" class="quick-prompt-card text-decoration-none">
+          <i class="bi {{ icon }} text-{{ color }}"></i>
+          <span>{{ text }}</span>
+          <i class="bi bi-arrow-right ms-auto opacity-50"></i>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── How It Works ──────────────────────────────────────────────── -->
+<section class="how-section py-5">
+  <div class="container-fluid px-4">
+    <div class="section-header text-center mb-5">
+      <h2 class="section-title">How It Works</h2>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-3 text-center">
+        <div class="step-circle">1</div>
+        <h6 class="mt-3">Set Up Your Profile</h6>
+        <p class="text-muted small">Tell us your course, semester, and interests.</p>
+      </div>
+      <div class="col-md-1 d-none d-md-flex align-items-center justify-content-center">
+        <i class="bi bi-arrow-right fs-3 text-muted"></i>
+      </div>
+      <div class="col-md-3 text-center">
+        <div class="step-circle">2</div>
+        <h6 class="mt-3">Ask Anything</h6>
+        <p class="text-muted small">Chat naturally with {{ agent_name }} about books and learning.</p>
+      </div>
+      <div class="col-md-1 d-none d-md-flex align-items-center justify-content-center">
+        <i class="bi bi-arrow-right fs-3 text-muted"></i>
+      </div>
+      <div class="col-md-3 text-center">
+        <div class="step-circle">3</div>
+        <h6 class="mt-3">Discover &amp; Reserve</h6>
+        <p class="text-muted small">Find the perfect book and reserve it instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Animate stat numbers
+  document.addEventListener('DOMContentLoaded', () => {
+    fetch('/api/books/search?q=').then(r => r.json()).then(data => {
+      const totalCopies = data.results.reduce((s, b) => s + b.total_copies, 0);
+      document.getElementById('stat-titles').textContent = data.count;
+      document.getElementById('stat-copies').textContent = totalCopies + '+';
+    });
+  });
+</script>
+{% endblock %}

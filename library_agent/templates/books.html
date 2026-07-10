@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Book Catalogue{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-4 d-flex align-items-center justify-content-between">
+    <div>
+      <h1 class="page-title"><i class="bi bi-collection me-2"></i>Book Catalogue</h1>
+      <p class="text-muted">{{ books | length }} titles in our collection</p>
+    </div>
+    <a href="/search" class="btn btn-accent">
+      <i class="bi bi-search me-1"></i>Advanced Search
+    </a>
+  </div>
+
+  <div class="row g-4">
+    {% for book in books %}
+    <div class="col-md-6 col-lg-4 col-xl-3">
+      <div class="book-card h-100">
+        <div class="book-card-header">
+          <span class="book-category-badge badge-{{ book.category | lower | replace(' ', '-') }}">{{ book.category }}</span>
+          <span class="availability-badge {% if book.available_copies > 0 %}available{% else %}unavailable{% endif %}">
+            {% if book.available_copies > 0 %}
+              <i class="bi bi-check-circle"></i> {{ book.available_copies }} Available
+            {% else %}
+              <i class="bi bi-x-circle"></i> Unavailable
+            {% endif %}
+          </span>
+        </div>
+        <div class="book-card-body">
+          <h6 class="book-title">{{ book.title }}</h6>
+          <p class="book-authors text-muted small">{{ book.authors[:2] | join(', ') }}{% if book.authors | length > 2 %} et al.{% endif %}</p>
+          <p class="book-desc text-muted small">{{ book.description[:100] }}...</p>
+          <div class="book-tags">
+            {% for tag in book.tags[:3] %}
+            <span class="book-tag">{{ tag }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="book-card-footer">
+          <div class="book-meta small text-muted">
+            <span><i class="bi bi-star-fill text-warning"></i> {{ book.rating }}</span>
+            &bull;
+            <span>{{ book.edition }} Ed.</span>
+            &bull;
+            <span>{{ book.year }}</span>
+          </div>
+          <div class="book-actions mt-2 d-flex gap-2">
+            <a href="/books/{{ book.id }}" class="btn btn-sm btn-outline-primary flex-grow-1">Details</a>
+            {% if book.available_copies > 0 %}
+            <button class="btn btn-sm btn-accent" onclick="reserveBook('{{ book.id }}', this)">
+              Reserve
+            </button>
+            {% else %}
+            <button class="btn btn-sm btn-outline-secondary" onclick="reserveBook('{{ book.id }}', this)">
+              Waitlist
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function reserveBook(bookId, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+  fetch(`/api/books/${bookId}/reserve`, {method:'POST'})
+    .then(r => r.json()).then(data => {
+      btn.innerHTML = data.success ? '<i class="bi bi-check"></i> Done' : '<i class="bi bi-clock"></i> Waitlisted';
+      btn.className = data.success ? 'btn btn-sm btn-success' : 'btn btn-sm btn-warning';
+      showToast(data.message, data.success ? 'success' : 'warning');
+    });
+}
+</script>
+{% endblock %}
